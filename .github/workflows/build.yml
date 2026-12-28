@@ -11,7 +11,7 @@ jobs:
     steps:
       - run: |
           apt-get update
-          apt-get install -y git build-essential cmake ninja-build qt6-base-dev libqt6sql6-sqlite libqtermwidget-dev libssh-dev libyaml-cpp-dev openssh-client openssh-server
+          apt-get install -y git build-essential cmake ninja-build qt6-base-dev libqt6sql6-sqlite libqtermwidget-dev libutf8proc-dev libssh-dev libyaml-cpp-dev openssh-client openssh-server
           useradd --create-home --shell /bin/bash mosttest
           install -d -m 0755 /run/sshd
       - uses: actions/checkout@v4
