@@ -267,7 +267,7 @@ bool SessionManager::decide(QUuid key, bool approve)
     auto client = pending.client;
     const auto id = pending.review.sessionId;
     bool accepted = false;
-    if (client) client->m_pending = {};
+    if (client) client->m_pending = QUuid{};
     if (pending.automatic && approve) {
         const auto policy = McpApprovals::effective(pending.profileId);
         approve = (id.isNull() ? policy.connection : policy.command) == McpApprovals::Automatic;
@@ -316,7 +316,7 @@ void SessionManager::release(AgentSession *client)
     const auto id = client->m_session;
     const auto pending = client->m_pending;
     client->m_manager = nullptr;
-    client->m_session = {};
+    client->m_session = QUuid{};
     m_control.remove(id);
     QPointer<AgentSession> alive(client);
     if (!pending.isNull()) decide(pending, false);
