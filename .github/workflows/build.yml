@@ -1,0 +1,62 @@
+name: Build and test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y git build-essential cmake ninja-build qt6-base-dev libqt6sql6-sqlite libqtermwidget-dev libssh-dev libyaml-cpp-dev openssh-client openssh-server
+          useradd --create-home --shell /bin/bash mosttest
+          install -d -m 0755 /run/sshd
+      - uses: actions/checkout@v4
+      - run: cmake --preset debug
+      - run: cmake --build --preset debug --parallel 2
+      - run: |
+          chown -R mosttest:mosttest build/debug
+          runuser -u mosttest -- env PATH="/usr/sbin:$PATH" ctest --test-dir build/debug --output-on-failure
+
+  portable:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+      - run: cmake -S . -B build/portable -DMOST_PORTABLE_TESTS_ONLY=ON
+      - run: cmake --build build/portable --config Release
+      - run: ctest --test-dir build/portable -C Release --output-on-failure
+
+  windows-desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            openssh
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-libssh
+            mingw-w64-ucrt-x86_64-yaml-cpp
+            mingw-w64-ucrt-x86_64-libvterm
+      - shell: msys2 {0}
+        run: |
+          set -e
+          cmake -S . -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DMOST_BUILD_DESKTOP=ON
+          cmake --build build/desktop --parallel 2
+          ctest --test-dir build/desktop --no-tests=error --output-on-failure
+          # Exercise the native Qt platform in addition to CTest's offscreen run.
+          QT_QPA_PLATFORM=windows timeout 30 ./build/desktop/session-lifecycle.exe

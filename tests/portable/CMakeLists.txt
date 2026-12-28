@@ -1,0 +1,21 @@
+add_executable(profile-compatibility profile-compatibility.cpp ../../src/sync/ProfileMerge.cpp)
+target_include_directories(profile-compatibility PRIVATE ../../src)
+target_link_libraries(profile-compatibility PRIVATE Qt6::Core)
+add_test(NAME profile-compatibility COMMAND profile-compatibility)
+
+add_executable(session-state session-state.cpp ../../src/core/SessionLifecycle.cpp)
+target_include_directories(session-state PRIVATE ../../src)
+target_link_libraries(session-state PRIVATE Qt6::Core)
+add_test(NAME session-state COMMAND session-state)
+
+add_executable(diagnostic-log diagnostic-log.cpp ../../src/core/DiagnosticLog.cpp ../../src/core/SessionLifecycle.cpp)
+target_include_directories(diagnostic-log PRIVATE ../../src)
+target_link_libraries(diagnostic-log PRIVATE Qt6::Core)
+add_test(NAME diagnostic-log COMMAND diagnostic-log)
+
+foreach(test IN ITEMS platform-socket platform-process)
+    add_executable(${test} ${test}.cpp)
+    target_link_libraries(${test} PRIVATE most-platform)
+    add_test(NAME ${test} COMMAND ${test})
+    set_tests_properties(${test} PROPERTIES TIMEOUT 20)
+endforeach()

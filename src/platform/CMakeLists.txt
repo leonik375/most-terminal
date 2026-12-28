@@ -1,0 +1,6 @@
+add_library(most-platform STATIC Socket.cpp Process.cpp)
+target_include_directories(most-platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(most-platform PUBLIC Qt6::Core)
+if(WIN32)
+    target_link_libraries(most-platform PUBLIC ws2_32)
+endif()

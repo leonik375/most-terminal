@@ -1,0 +1,58 @@
+add_executable(ssh-output ssh-output.cpp)
+target_link_libraries(ssh-output PRIVATE most-ssh)
+add_test(NAME ssh-output COMMAND ssh-output)
+set_tests_properties(ssh-output PROPERTIES TIMEOUT 30)
+
+if(BIFROST_LIBSSH_SERVER_CALLBACKS)
+    add_executable(ssh-loopback ssh-loopback.cpp)
+    target_link_libraries(ssh-loopback PRIVATE most-ssh)
+    if(MOST_BUILD_DESKTOP)
+        target_link_libraries(ssh-loopback PRIVATE most-core)
+        target_compile_definitions(ssh-loopback PRIVATE MOST_TEST_DESKTOP)
+    endif()
+    add_test(NAME ssh-loopback COMMAND ssh-loopback)
+    set_tests_properties(ssh-loopback PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 35)
+endif()
+
+if(NOT MOST_BUILD_DESKTOP)
+    return()
+endif()
+
+add_executable(ssh-parity ssh-parity.cpp)
+target_compile_definitions(ssh-parity PRIVATE BIFROST_LIBSSH_SERVER_CALLBACKS=$<BOOL:${BIFROST_LIBSSH_SERVER_CALLBACKS}>)
+add_executable(session-lifecycle session-lifecycle.cpp)
+add_executable(diagnostic-preferences diagnostic-preferences.cpp)
+
+foreach(test IN ITEMS ssh-parity session-lifecycle diagnostic-preferences)
+    target_link_libraries(${test} PRIVATE most-core)
+    add_test(NAME ${test} COMMAND ${test})
+    set_tests_properties(${test} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+endforeach()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(sftp-loopback sftp-loopback.cpp)
+    target_link_libraries(sftp-loopback PRIVATE most-core)
+    add_test(NAME sftp-loopback COMMAND sftp-loopback)
+    set_tests_properties(sftp-loopback PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                        TIMEOUT 35 SKIP_RETURN_CODE 77)
+endif()
+
+add_executable(session-control session-control.cpp)
+target_link_libraries(session-control PRIVATE most-core)
+add_test(NAME session-control COMMAND session-control)
+set_tests_properties(session-control PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME control-loopback COMMAND session-control --loopback)
+    set_tests_properties(control-loopback PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                        TIMEOUT 35 SKIP_RETURN_CODE 77)
+endif()
+
+if(TARGET most-mcp)
+    add_executable(mcp-integration mcp.cpp)
+    target_link_libraries(mcp-integration PRIVATE most-core)
+    add_dependencies(mcp-integration most-mcp)
+    add_test(NAME mcp-stdio COMMAND mcp-integration $<TARGET_FILE:most-mcp>)
+    add_test(NAME mcp-loopback COMMAND mcp-integration $<TARGET_FILE:most-mcp> --loopback)
+    set_tests_properties(mcp-stdio mcp-loopback PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                         TIMEOUT 40 SKIP_RETURN_CODE 77)
+endif()
